@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOEIC Part 6 - Advanced UX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .passage-text {
+            line-height: 2.4;
+        }
+
+        .modal-enter {
+            animation: modalFadeIn 0.2s ease-out forwards;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .preserve-lines {
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 font-sans antialiased text-gray-800 min-h-screen p-4 md:p-8 pb-32">
+
+    <div class="max-w-3xl mx-auto">
+        <div class="flex justify-between items-end mb-6 border-b-2 border-gray-200 pb-4">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">Luyện thi TOEIC - Part 6</h1>
+                <p class="text-gray-500 text-sm mt-1">Chạm vào khoảng trống để điền. Nộp bài sau mỗi đoạn.</p>
+            </div>
+
+            <button onclick="openNavMap()"
+                class="group flex items-center gap-2 bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold px-4 py-2 rounded-xl text-sm transition-colors shadow-sm">
+                <span>Đoạn <span id="passage-counter">1 / 3</span></span>
+                <svg class="w-4 h-4 text-blue-500 group-hover:text-blue-700 transition-colors" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z">
+                    </path>
+                </svg>
+            </button>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 md:p-8 relative">
+            <div id="passage-type"
+                class="absolute top-0 right-0 bg-gray-800 text-white text-xs font-bold px-4 py-1.5 rounded-bl-xl rounded-tr-xl uppercase tracking-wide">
+                Advertisement
+            </div>
+
+            <div id="passage-content" class="passage-text text-lg text-gray-700 mt-2 preserve-lines">
+                Đang tải nội dung...
+            </div>
+        </div>
+
+        <div id="feedback-section" class="mt-8 space-y-6 hidden mb-20 animate-fade-in">
+            <div class="flex justify-end">
+                <button onclick="resetCurrentPassage()"
+                    class="flex items-center gap-2 px-4 py-2 bg-orange-100 text-orange-700 hover:bg-orange-200 font-semibold rounded-lg text-sm transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                        </path>
+                    </svg>
+                    Làm lại đoạn văn này
+                </button>
+            </div>
+
+            <div class="bg-blue-50 border border-blue-200 rounded-2xl p-6">
+                <h3 class="text-lg font-bold text-blue-800 mb-3 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129">
+                        </path>
+                    </svg>
+                    Bản dịch toàn đoạn
+                </h3>
+                <p id="full-translation" class="text-gray-700 italic preserve-lines leading-relaxed"></p>
+            </div>
+
+            <div>
+                <h3 class="text-xl font-bold text-gray-800 border-b pb-2 mb-4">Giải thích đáp án</h3>
+                <div id="explanations-container" class="space-y-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <div
+        class="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 p-4 shadow-[0_-4px_10px_-1px_rgba(0,0,0,0.05)] z-10 flex justify-center">
+        <div class="max-w-3xl w-full flex justify-between items-center gap-2 md:gap-4">
+            <button id="btn-prev" onclick="changePassage(-1)"
+                class="p-3 bg-gray-100 text-gray-600 rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+            </button>
+
+            <button id="btn-check" onclick="checkCurrentPassage()" disabled
+                class="flex-1 py-3 bg-gray-300 text-gray-500 font-bold rounded-xl transition-all">
+                Chưa điền đủ câu
+            </button>
+
+            <button id="btn-next" onclick="changePassage(1)"
+                class="p-3 bg-gray-100 text-gray-600 rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div id="option-modal"
+        class="hidden fixed inset-0 bg-black/60 z-50 flex justify-center items-end md:items-center backdrop-blur-sm transition-opacity">
+        <div class="bg-white w-full max-w-lg md:rounded-2xl rounded-t-2xl p-6 modal-enter shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="modal-title" class="text-lg font-bold text-gray-900">Chọn đáp án</h3>
+                <button onclick="closeModal()" class="p-2 text-gray-400 hover:text-gray-600 bg-gray-100 rounded-full">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+            <div id="modal-options" class="space-y-2 mt-2"></div>
+        </div>
+    </div>
+
+    <div id="nav-map-modal"
+        class="hidden fixed inset-0 bg-black/60 z-50 flex justify-center items-end md:items-center backdrop-blur-sm transition-opacity">
+        <div class="bg-white w-full max-w-md md:rounded-2xl rounded-t-2xl p-6 modal-enter shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-900">Danh sách đoạn văn</h3>
+                <button onclick="closeNavMap()" class="p-2 text-gray-400 hover:text-gray-600 bg-gray-100 rounded-full">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="nav-map-grid" class="grid grid-cols-4 gap-3 mb-6">
+            </div>
+
+            <div class="border-t pt-4">
+                <button onclick="resetAllPassages()"
+                    class="w-full py-3 bg-red-50 text-red-600 hover:bg-red-100 font-bold rounded-xl transition-colors flex justify-center items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                        </path>
+                    </svg>
+                    Làm lại toàn bộ bài test
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DỮ LIỆU
+        const part6Data = [
+            {
+                id: 1,
+                type: "Advertisement",
+                rawText: "With Global Strength Gym's 30-day trial period, you get the opportunity to try out our classes, equipment, and facilities. {1} It's completely risk-free! To sign up, we require your contact information and payment details, but you will only be charged if you are a member for {2} 30 days. If you decide within this time that you no longer want to be a member of Global Strength, {3} visit our Web site at www.gsgym.com. On the Membership page, elect to {4} your membership and enter the necessary information. It's that easy!",
+                fullTranslation: "Với thời gian dùng thử 30 ngày của Global Strength Gym, bạn có cơ hội trải nghiệm các lớp học, thiết bị và cơ sở vật chất của chúng tôi. Trong suốt thời gian dùng thử, bạn không phải trả bất kỳ chi phí nào và không cần ký hợp đồng. Hoàn toàn không có rủi ro! Để đăng ký, chúng tôi yêu cầu thông tin liên hệ và chi tiết thanh toán của bạn, nhưng bạn sẽ chỉ bị tính phí nếu bạn là thành viên trong hơn 30 ngày. Nếu trong khoảng thời gian này bạn quyết định không muốn làm thành viên của Global Strength nữa, chỉ cần truy cập trang web của chúng tôi tại www.gsgym.com. Trên trang Thành viên, hãy chọn hủy tư cách thành viên của bạn và nhập thông tin cần thiết. Thật đơn giản!",
+                questions: {
+                    1: { options: ["Throughout the trial, you pay nothing and sign no contract.", "Weight-lifting classes are not currently available.", "A cash deposit is required when you sign up for membership.", "All questions should be e-mailed to customerservice@gsgym.com."], correctAnswer: "Throughout the trial, you pay nothing and sign no contract.", explanation: "Câu sau nhấn mạnh 'It's completely risk-free!' (hoàn toàn không rủi ro). Đáp án A giải thích lý do không rủi ro là vì 'không phải trả tiền, không cần ký hợp đồng'." },
+                    2: { options: ["not even", "almost", "over", "less than"], correctAnswer: "over", explanation: "Ngữ cảnh là bạn chỉ bị tính phí nếu làm thành viên 'hơn' (over) 30 ngày." },
+                    3: { options: ["justly", "regularly", "evenly", "simply"], correctAnswer: "simply", explanation: "Cụm từ 'simply visit our Web site' mang nghĩa 'chỉ cần truy cập trang web'. Đây là trạng từ chỉ một thao tác rất dễ dàng." },
+                    4: { options: ["extend", "renew", "cancel", "initiate"], correctAnswer: "cancel", explanation: "Mệnh đề trước ghi 'no longer want to be a member' (không còn muốn làm thành viên nữa), nên hành động cần làm trên website là 'hủy' (cancel) thẻ thành viên." }
+                }
+            },
+            {
+                id: 2,
+                type: "E-mail",
+                rawText: "To: Staff\nFrom: Amy Henwith\nDate: 15 January\nSubject: Exciting news\n\nDear Staff,\nThanks for a great year! In case you haven't heard, Henwith Home Supply will be {5} our second store this spring. This additional retail site will be located in the shopping centre at the corner of Aberton Parkway and Sutton Avenue in Derbyshire. We will be accepting applications for cashiers and sales positions {6} 1st April. The personnel director will review applicants' qualifications from 2 April to 6 April, and {7} is scheduled to begin one week later. {8}.\n\nBest,\nAmy Henwith, CEO",
+                fullTranslation: "Gửi: Toàn thể nhân viên\nTừ: Amy Henwith\nNgày: 15 tháng 1\nChủ đề: Tin tức thú vị\n\nNhân viên thân mến,\nCảm ơn mọi người vì một năm tuyệt vời! Trong trường hợp bạn chưa nghe tin, Henwith Home Supply sẽ khai trương cửa hàng thứ hai của chúng tôi vào mùa xuân này. Địa điểm bán lẻ bổ sung này sẽ nằm trong trung tâm mua sắm ở góc đường Aberton Parkway và Đại lộ Sutton ở Derbyshire.\n\nChúng tôi sẽ tiếp nhận hồ sơ cho các vị trí thu ngân và bán hàng cho đến ngày 1 tháng 4. Giám đốc nhân sự sẽ xem xét trình độ của các ứng viên từ ngày 2 tháng 4 đến ngày 6 tháng 4, và quá trình đào tạo dự kiến sẽ bắt đầu một tuần sau đó. Vui lòng thoải mái chia sẻ tin tức này với bất kỳ người bạn nào quan tâm.\n\nTrân trọng,\nAmy Henwith, CEO",
+                questions: {
+                    5: { options: ["moving", "renovating", "expanding", "opening"], correctAnswer: "opening", explanation: "Cụm từ 'our second store' (cửa hàng thứ hai) cho thấy hành động phù hợp nhất là 'opening' (khai trương/mở)." },
+                    6: { options: ["until", "following", "according to", "for"], correctAnswer: "until", explanation: "Cần một giới từ chỉ thời hạn. 'until 1st April' (cho đến ngày 1 tháng 4) phù hợp vì câu sau đề cập đến việc xét duyệt hồ sơ bắt đầu ngay sau đó (ngày 2 tháng 4)." },
+                    7: { options: ["trainer", "training", "train", "Trained"], correctAnswer: "training", explanation: "Vị trí chủ ngữ trong câu cần một danh từ hoặc danh động từ (V-ing). 'training' (việc đào tạo) là phù hợp nhất về mặt ngữ nghĩa." },
+                    8: { options: ["Feel free to share this news with any interested friends.", "Make sure you have received all of the material.", "Contact Henwith Home Supply if you are still waiting for a response.", "Access to the main entrance will be blocked by construction."], correctAnswer: "Feel free to share this news with any interested friends.", explanation: "Email đang thông báo tuyển dụng nhân sự mới cho chi nhánh, nên việc khuyến khích nhân viên 'chia sẻ tin tức này cho bạn bè quan tâm' là logic nhất." }
+                }
+            },
+            // --- PASSAGE 3 ---
+            {
+                id: 1, type: "E-mail",
+                rawText: "To: Alan Porto\nFrom: Tuchman's Billing\nSubject: Autopay\nDate: 19 February\n\nDear Mr. Porto,\nCongratulations on your recent {9} in Tuchman's Autopay system. Thank you for signing up for this convenient billing system. Your automatic payments will begin with the next billing cycle on 1 March. {10}. Your statements will come to you electronically and your payment will be deducted from your designated bank account. You may {11} the account from which the funds are withdrawn. Simply log in to the My Account section on our Web site, select Autopay, and follow the instructions to enter the alternate account information. Please contact customer service if you have {12} using Tuchman's Autopay.",
+                fullTranslation: "Gửi: Alan Porto\nTừ: Bộ phận Thanh toán Tuchman's\nChủ đề: Tự động thanh toán\nNgày: 19 tháng 2\n\nKính gửi ông Porto,\nChúc mừng bạn đã đăng ký thành công vào hệ thống Autopay của Tuchman's. Cảm ơn bạn đã đăng ký hệ thống thanh toán tiện lợi này. Các khoản thanh toán tự động của bạn sẽ bắt đầu vào chu kỳ lập hóa đơn tiếp theo vào ngày 1 tháng 3. Bạn sẽ không còn nhận được hóa đơn qua bưu điện nữa. Các sao kê sẽ được gửi đến bạn dưới dạng điện tử và khoản thanh toán sẽ được khấu trừ từ tài khoản ngân hàng được chỉ định của bạn. Bạn có thể thay đổi tài khoản bị rút tiền. Chỉ cần đăng nhập vào phần Tài khoản của tôi trên trang web, chọn Autopay và làm theo hướng dẫn để nhập thông tin tài khoản thay thế. Vui lòng liên hệ dịch vụ khách hàng nếu bạn gặp bất kỳ khó khăn nào khi sử dụng Autopay.",
+                questions: {
+                    9: { options: ["enroll", "enrolled", "enroll", "enrollment"], correctAnswer: "enrollment", explanation: "Sau tính từ 'recent' cần một danh từ. 'Enrollment' (sự đăng ký) là đáp án chính xác (lưu ý: A và C trùng nhau trong đề gốc, đóng vai trò động từ)." },
+                    10: { options: ["Our billing clerks are happy to serve you.", "You will no longer receive a bill by post.", "We appreciate our loyal customers.", "Take advantage of our special offers."], correctAnswer: "You will no longer receive a bill by post.", explanation: "Câu liền sau đề cập đến 'statements will come to you electronically' (sao kê sẽ được gửi dưới dạng điện tử). Do đó, câu trước đó phải là 'Bạn sẽ không nhận hóa đơn qua bưu điện (post) nữa'." },
+                    11: { options: ["own", "settle", "open", "change"], correctAnswer: "change", explanation: "Câu tiếp theo hướng dẫn cách 'enter the alternate account information' (nhập thông tin tài khoản thay thế). Do đó, động từ cần điền là 'change' (thay đổi)." },
+                    12: { options: ["any difficulties", "more difficult", "the difficulty", "too difficult"], correctAnswer: "any difficulties", explanation: "Cấu trúc 'have + Noun'. 'Any difficulties' (bất kỳ khó khăn nào) là cụm danh từ phù hợp nhất về mặt ngữ pháp và ngữ nghĩa." }
+                }
+            },
+            // --- PASSAGE 4 ---
+            {
+                id: 2, type: "Article",
+                rawText: "Tasty Treat in Kentron\n\nKentron's own Groovato Gelato was founded in 2010 when Luciano Algieri, an Italian immigrant to the United States, bought a {13} on Coverby Avenue. The building had previously housed the Hopscotch Ice Cream Company, and Algieri was able to hire many former Hopscotch employees. Teaching {14} ice-cream crafters to make gelato proved to be an easy task. {15} his product, Algieri started with an old family recipe. He then enhanced the flavor with secret ingredients plus unusual combinations of fruits and nuts. {16}. There are now three store locations in the Kentron area. Residents are lucky to have this gem!",
+                fullTranslation: "Món ngon tại Kentron\n\nGroovato Gelato của Kentron được thành lập vào năm 2010 khi Luciano Algieri, một người Ý nhập cư vào Hoa Kỳ, mua một nhà máy trên Đại lộ Coverby. Tòa nhà trước đây từng là trụ sở của Công ty Kem Hopscotch, và Algieri đã có thể thuê lại nhiều cựu nhân viên của Hopscotch. Việc dạy những thợ làm kem giàu kinh nghiệm cách làm gelato tỏ ra là một công việc dễ dàng. Để tạo ra sản phẩm của mình, Algieri đã bắt đầu với một công thức gia truyền cũ. Sau đó, ông tăng cường hương vị bằng các thành phần bí mật cộng với sự kết hợp khác thường của trái cây và các loại hạt. Kết quả là một sự pha trộn hương vị phong phú và thỏa mãn. Hiện có ba địa điểm cửa hàng ở khu vực Kentron. Cư dân thật may mắn khi có được viên ngọc quý này!",
+                questions: {
+                    13: { options: ["dessert", "vehicle", "machine", "factory"], correctAnswer: "factory", explanation: "Câu liền sau nhắc đến 'The building' (Tòa nhà). Do đó, từ cần điền phải là một cơ sở vật chất, 'factory' (nhà máy) là hợp lý nhất." },
+                    14: { options: ["experiences", "experience", "experiencing", "experienced"], correctAnswer: "experienced", explanation: "Cần một tính từ đứng trước cụm danh từ 'ice-cream crafters'. 'Experienced' (giàu kinh nghiệm) mô tả những thợ làm kem đã từng làm việc ở công ty cũ." },
+                    15: { options: ["To create", "Creates", "Had created", "Creation"], correctAnswer: "To create", explanation: "Cụm To-infinitive đứng đầu câu để chỉ mục đích: 'Để tạo ra sản phẩm của mình, Algieri đã bắt đầu...'." },
+                    16: { options: ["Banana walnut is slightly more expensive.", "Some people still prefer Hopscotch ice cream.", "The result is a rich and satisfying mixture of flavors.", "Please try a sample and give us your feedback."], correctAnswer: "The result is a rich and satisfying mixture of flavors.", explanation: "Câu trước nói về việc ông ấy kết hợp các thành phần bí mật và trái cây/hạt. Câu này phải nêu kết quả của sự kết hợp đó." }
+                }
+            },
+            // --- PASSAGE 5 ---
+            {
+                id: 3, type: "Web page",
+                rawText: "Commercial relocation may at first appear {17} but Mester Movers will work with you to make the process as simple as possible. Whether you are relocating an office, factory, or laboratory across town or across the country, we have the people, technology, and resources to {18} your move with efficiency. We take special care when packing small and delicate objects. {19} we make sure that large items such as desks, filing cabinets, and chairs are also ready for the move by providing you with special tags. {20}",
+                fullTranslation: "Việc di dời cơ sở thương mại thoạt đầu có vẻ phức tạp nhưng Mester Movers sẽ làm việc với bạn để làm cho quá trình này đơn giản nhất có thể. Dù bạn đang di dời văn phòng, nhà máy hay phòng thí nghiệm qua bên kia thị trấn hay qua bên kia đất nước, chúng tôi đều có con người, công nghệ và nguồn lực để xử lý việc chuyển nhà của bạn một cách hiệu quả. Chúng tôi đặc biệt cẩn thận khi đóng gói các vật nhỏ và dễ vỡ. Đồng thời, chúng tôi đảm bảo rằng các vật dụng lớn như bàn làm việc, tủ hồ sơ và ghế cũng sẵn sàng cho việc di dời bằng cách cung cấp cho bạn các thẻ đánh dấu đặc biệt. Hướng dẫn Chuyển đồ của chúng tôi sẽ giải thích cách dán chúng đúng cách.",
+                questions: {
+                    17: { options: ["complication", "complicated", "complicates", "complicate"], correctAnswer: "complicated", explanation: "Sau động từ liên kết 'appear' (trông có vẻ) cần một tính từ. 'Complicated' (phức tạp) phù hợp và đối lập với từ 'simple' (đơn giản) ở vế sau." },
+                    18: { options: ["handling", "handled", "handle", "handles"], correctAnswer: "handle", explanation: "Sau giới từ 'to' chỉ mục đích là động từ nguyên mẫu (V-bare). Chọn 'handle' (xử lý)." },
+                    19: { options: ["Rather", "In brief", "In other words", "At the same time"], correctAnswer: "At the same time", explanation: "Câu trước nói về việc đóng gói 'vật nhỏ' (small objects), câu này nói về 'vật lớn' (large items). Cụm 'At the same time' (Đồng thời) tạo ra sự song song hợp lý." },
+                    20: { options: ["Our Moving Guide will explain how to properly affix them.", "Your employer will tell you when the move will occur.", "We travel on back roads to get them moved quickly.", "We have a dozen moving trucks on our fleet."], correctAnswer: "Our Moving Guide will explain how to properly affix them.", explanation: "Câu trước vừa nhắc đến việc cung cấp 'special tags' (các thẻ đánh dấu đặc biệt). Câu tiếp theo giải thích cách dán (affix) những thẻ 'them' đó." }
+                }
+            },
+            // --- PASSAGE 6 ---
+            {
+                id: 4, type: "E-mail",
+                rawText: "To: Samuel Archerson\nFrom: James Darrers\nSubject: Cost Accountant position\n\nDear Mr. Archerson,\nThank you for taking the time to meet with me today. I {21} our conversation, and I remain very interested in the position of cost accountant. I would welcome the opportunity to return for the third and final round of {22}. I am confident my years of accounting experience would benefit your firm. As discussed, over the last ten years, I have helped many companies save a {23} amount of money. I am especially adept at analysing the day-to-day operations of a business and helping to determine more cost-effective methods. I checked regarding your question about a potential start date. {24}. I hope to hear from you in the near future.\nSincerely,\nJames Darrers",
+                fullTranslation: "Gửi: Samuel Archerson\nTừ: James Darrers\nChủ đề: Vị trí Kế toán Chi phí\n\nKính gửi ông Archerson,\nCảm ơn ông đã dành thời gian gặp tôi hôm nay. Tôi đã rất thích cuộc trò chuyện của chúng ta, và tôi vẫn rất quan tâm đến vị trí kế toán chi phí. Tôi hoan nghênh cơ hội được quay lại cho vòng phỏng vấn thứ ba và cũng là vòng cuối cùng. Tôi tự tin rằng những năm kinh nghiệm kế toán của mình sẽ mang lại lợi ích cho công ty ông. Như đã thảo luận, trong mười năm qua, tôi đã giúp nhiều công ty tiết kiệm một số tiền đáng kể. Tôi đặc biệt thành thạo trong việc phân tích các hoạt động hàng ngày của một doanh nghiệp và giúp xác định các phương pháp tiết kiệm chi phí hơn. Tôi đã kiểm tra lại câu hỏi của ông về ngày có thể bắt đầu làm việc. Tôi sẽ có thể bắt đầu vào tuần đầu tiên của tháng Hai. Tôi hy vọng sẽ sớm nhận được phản hồi từ ông.\nTrân trọng,\nJames Darrers",
+                questions: {
+                    21: { options: ["enjoy", "enjoyed", "enjoying", "will enjoy"], correctAnswer: "enjoyed", explanation: "Cuộc gặp mặt ('meet with me today') đã xảy ra xong, nên động từ 'enjoy' phải chia ở thì quá khứ đơn." },
+                    22: { options: ["revisions", "promotions", "interviews", "receptions"], correctAnswer: "interviews", explanation: "Bức thư được gửi sau khi gặp mặt ứng tuyển. 'Round of interviews' (Vòng phỏng vấn) là cụm từ chuyên ngành nhân sự hoàn toàn phù hợp." },
+                    23: { options: ["substance", "substantiate", "substantially", "substantial"], correctAnswer: "substantial", explanation: "Cần một tính từ bổ nghĩa cho danh từ 'amount'. 'Substantial' (đáng kể) tạo thành cụm 'a substantial amount of money'." },
+                    24: { options: ["I have four additional questions to ask you.", "I would be able to begin during the first week of February.", "I am confident I have the potential for this position.", "Thank you for the offer of employment."], correctAnswer: "I would be able to begin during the first week of February.", explanation: "Câu trước nhắc đến 'potential start date' (ngày có thể bắt đầu làm việc). Đáp án B trực tiếp trả lời ngày cụ thể." }
+                }
+            },
+            // --- PASSAGE 7 ---
+            {
+                id: 5, type: "E-mail",
+                rawText: "To: Noora Abadi\nFrom: Alexis Palmer\nSubject: Information interview\n\nDear Ms. Abadi:\nThank you for taking the time to meet with me yesterday about careers in the aerospace industry. Your {25} were helpful and have inspired me to seek additional work experience in the field before I apply to graduate school. I will consult the Web sites you recommended for job opportunities. As you also suggested, I will {26} a membership in the Eastern Aeronautics Professional Association. {27}. I appreciate the information you shared about the organization's conference at the end of the month. Thank you again for your {28} assistance.\nSincerely,\nAlexis Palmer",
+                fullTranslation: "Gửi: Noora Abadi\nTừ: Alexis Palmer\nChủ đề: Phỏng vấn tìm hiểu thông tin\n\nKính gửi cô Abadi:\nCảm ơn cô đã dành thời gian gặp tôi hôm qua để nói về sự nghiệp trong ngành hàng không vũ trụ. Những góc nhìn sâu sắc của cô rất hữu ích và đã truyền cảm hứng cho tôi tìm kiếm thêm kinh nghiệm làm việc trong lĩnh vực này trước khi nộp đơn vào trường cao học. Tôi sẽ tham khảo các trang web mà cô đã giới thiệu để tìm cơ hội việc làm. Như cô cũng đã gợi ý, tôi sẽ xem xét việc tham gia làm thành viên của Hiệp hội Chuyên gia Hàng không miền Đông. Tôi rất mong đợi được kết nối với các chuyên gia khác trong lĩnh vực này. Tôi đánh giá cao thông tin cô đã chia sẻ về hội nghị của tổ chức vào cuối tháng. Một lần nữa cảm ơn cô vì sự giúp đỡ hào phóng.\nTrân trọng,\nAlexis Palmer",
+                questions: {
+                    25: { options: ["insights", "surveys", "improvements", "revisions"], correctAnswer: "insights", explanation: "Người viết cảm ơn sau một buổi nói chuyện xin lời khuyên. 'Insights' (góc nhìn sâu sắc/lời khuyên) là danh từ phù hợp nhất." },
+                    26: { options: ["resolve", "predict", "consider", "advertise"], correctAnswer: "consider", explanation: "Dựa vào gợi ý (suggested), người viết hứa sẽ 'consider' (xem xét/cân nhắc) việc đăng ký làm thành viên." },
+                    27: { options: ["I look forward to networking with other professionals in the field.", "My membership will expire at the end of the year.", "I will be giving a presentation at the conference.", "I would like to apply for the position soon."], correctAnswer: "I look forward to networking with other professionals in the field.", explanation: "Ngữ cảnh là gia nhập Hiệp hội Chuyên gia Hàng không. Tham gia hiệp hội thì mục đích chính là 'networking' (kết nối) với các chuyên gia khác." },
+                    28: { options: ["generosity", "generous", "generously", "generousness"], correctAnswer: "generous", explanation: "Trước danh từ 'assistance' (sự giúp đỡ) cần một tính từ. 'Generous' (hào phóng) là từ loại chính xác." }
+                }
+            },
+            // --- PASSAGE 8 ---
+            {
+                id: 6, type: "Article",
+                rawText: "TOFTLUND (10 June) - Row after row of electric cars in local parking areas seem to indicate that the city of Toftlund has begun to give up on gasoline-fueled cars. In fact, 20 percent of the cars on Toftlund city streets are electric, but this number is changing at a {29} pace. To some extent, this is due to the city's generous tax {30} offered to electric car drivers. According to Anne Rasmussen, president of Toftlund Green Business, more attractive designs and longer-lasting batteries have {31} made a difference. Ms. Rasmussen predicts the number of electric cars in Toftlund will more than double in the coming years. {32}.",
+                fullTranslation: "TOFTLUND (10 tháng 6) - Hàng dài ô tô điện trong các bãi đỗ xe địa phương dường như chỉ ra rằng thành phố Toftlund đã bắt đầu từ bỏ xe chạy bằng xăng. Trên thực tế, 20% ô tô trên đường phố Toftlund là xe điện, nhưng con số này đang thay đổi với một tốc độ chóng mặt. Ở một mức độ nào đó, điều này là do các phúc lợi thuế hào phóng của thành phố được cung cấp cho người lái xe điện. Theo Anne Rasmussen, chủ tịch của Toftlund Green Business, thiết kế hấp dẫn hơn và pin tuổi thọ cao hơn cũng đã tạo ra sự khác biệt. Bà Rasmussen dự đoán số lượng ô tô điện ở Toftlund sẽ tăng hơn gấp đôi trong những năm tới. Trên thực tế, bà ấy tin rằng trong hai mươi năm nữa, chỉ có ô tô điện mới được bán tại đây.",
+                questions: {
+                    29: { options: ["rapid", "brief", "narrow", "valuable"], correctAnswer: "rapid", explanation: "Cụm 'at a rapid pace' mang nghĩa là ở một tốc độ rất nhanh chóng, phù hợp với sự phát triển mạnh mẽ của xe điện được miêu tả." },
+                    30: { options: ["beneficial", "benefitting", "benefits", "to benefit"], correctAnswer: "benefits", explanation: "Sau danh từ 'tax' cần một danh từ ghép để chỉ 'phúc lợi thuế'. 'Benefits' là danh từ đếm được số nhiều phù hợp." },
+                    31: { options: ["just", "over", "very", "also"], correctAnswer: "also", explanation: "Ngoài lợi ích về thuế (câu trước), thiết kế đẹp và pin lâu 'also' (cũng) đóng vai trò tạo nên sự khác biệt." },
+                    32: { options: ["Moreover, she likes the convenience of having recharging stations on highways.", "In fact, she believes that in twenty years only electric cars will be sold here.", "Therefore, she feels that the price of electric cars is too high.", "She notes that the population of Toftlund has been decreasing steadily."], correctAnswer: "In fact, she believes that in twenty years only electric cars will be sold here.", explanation: "Câu trước là lời dự đoán của Ms. Rasmussen về tương lai xe điện tăng gấp đôi. Câu B bổ sung thêm dự đoán xa hơn của bà ấy (trong 20 năm nữa)." }
+                }
+            },
+            // --- PASSAGE 9 ---
+            {
+                id: 7, type: "Memo",
+                rawText: "From: Janine Farber\nTo: Barker Marketing Group employees\nDate: September 25\nSubject: Entryway improvements\n\nAs many of you have noticed, the main entrance of our building is in {33} condition. It is in desperate need of attention. Therefore, beginning at 6 P.M. on Friday, the main entrance {34} for approximately one month as it is renovated. The changes will give the entryway a more streamlined and contemporary appearance. {35} the main entrance closed, employees and visitors may use the side entrances to gain access to the building. {36}",
+                fullTranslation: "Từ: Janine Farber\nGửi: Nhân viên Barker Marketing Group\nNgày: 25 tháng 9\nChủ đề: Cải tạo lối vào\n\nNhư nhiều người trong số các bạn đã nhận thấy, lối vào chính của tòa nhà chúng ta đang ở trong tình trạng tồi tệ. Nó đang rất cần được chú ý sửa chữa. Do đó, bắt đầu từ 6 giờ chiều thứ Sáu, lối vào chính sẽ bị đóng trong khoảng một tháng để cải tạo. Những thay đổi sẽ mang lại cho lối vào một diện mạo gọn gàng và hiện đại hơn. Trong khi lối vào chính bị đóng, nhân viên và khách có thể sử dụng các lối vào phụ để đi vào tòa nhà. Tất cả các văn phòng ở tầng trệt sẽ vẫn có thể tiếp cận bình thường.",
+                questions: {
+                    33: { options: ["poor", "stable", "physical", "excellent"], correctAnswer: "poor", explanation: "Câu tiếp theo nói 'desperate need of attention' (rất cần được chú ý/sửa chữa), do đó tình trạng hiện tại phải là 'poor' (tồi tệ/xuống cấp)." },
+                    34: { options: ["close", "was closing", "will be closed", "had been closed"], correctAnswer: "will be closed", explanation: "Hành động đóng cửa bắt đầu vào thứ Sáu (tương lai) và tòa nhà là vật bị tác động, nên ta dùng thể bị động thì tương lai đơn 'will be closed'." },
+                    35: { options: ["While", "During", "Sometimes", "In the meantime"], correctAnswer: "While", explanation: "Liên từ 'While' (Trong khi) dùng để nối mệnh đề phụ chỉ thời gian diễn ra song song." },
+                    36: { options: ["All ground floor offices will remain accessible.", "The construction firm has won several awards.", "The building is more than 50 years old", "The board of directors is discussing the project"], correctAnswer: "All ground floor offices will remain accessible.", explanation: "Đoạn văn hướng dẫn lối đi vòng (dùng cửa phụ). Câu A giúp nhân viên yên tâm rằng các văn phòng ở tầng trệt vẫn hoạt động bình thường, bổ sung logic cho việc đi lại." }
+                }
+            },
+            // --- PASSAGE 10 ---
+            {
+                id: 8, type: "Article",
+                rawText: "(May 2) - Automotive-manufacturing company Lybera, Inc., today announced that Harvey Ramirez has been appointed as the new chairperson of its board of directors. He {37} Helen McGavick, who has resigned in order to pursue a new business venture. \"We thank Ms. McGavick for her service and wish her success in her {38} endeavors,\" said Fen Wang, Lybera's president and CEO. Mr. Ramirez has spent ten years as CEO of aerospace-engineering firm Elia Aviation. {39}, he held a variety of senior management roles across public and private sectors. \"Mr. Ramirez's familiarity with sophisticated technology, combined with his leadership experience, makes him well suited to lead our company.\" said Mr. Wang. \"{40}.\"",
+                fullTranslation: "(Ngày 2 tháng 5) - Công ty sản xuất ô tô Lybera, Inc., hôm nay thông báo rằng Harvey Ramirez đã được bổ nhiệm làm tân chủ tịch hội đồng quản trị. Ông thay thế Helen McGavick, người đã từ chức để theo đuổi một dự án kinh doanh mới. Fen Wang, chủ tịch kiêm CEO của Lybera cho biết: \"Chúng tôi cảm ơn bà McGavick vì sự cống hiến của bà và chúc bà thành công trong các nỗ lực trong tương lai\". Ông Ramirez đã dành mười năm làm CEO của công ty kỹ thuật hàng không vũ trụ Elia Aviation. Trước đây, ông đã giữ nhiều vai trò quản lý cấp cao trong cả khu vực công và tư nhân. Ông Wang nói: \"Sự quen thuộc của ông Ramirez với công nghệ tinh vi, kết hợp với kinh nghiệm lãnh đạo của ông, khiến ông rất phù hợp để lãnh đạo công ty chúng tôi. Chúng tôi rất mong chờ sự dẫn dắt của ông.\"",
+                questions: {
+                    37: { options: ["replaces", "was replacing", "has been replaced", "would have replaced"], correctAnswer: "replaces", explanation: "Một người mới được bổ nhiệm, nên ông ấy 'replaces' (thay thế) người cũ. Động từ chủ động chia thì hiện tại đơn để diễn tả một sự thật/chức vụ." },
+                    38: { options: ["advancing", "future", "certain", "instant"], correctAnswer: "future", explanation: "Cụm từ chúc thành công thường đi kèm với 'future endeavors' (những nỗ lực/dự án trong tương lai)." },
+                    39: { options: ["Again", "Consequently", "Previously", "However"], correctAnswer: "Previously", explanation: "Câu trước nói về kinh nghiệm 10 năm. Câu này lùi về quá khứ xa hơn ('held a variety of roles'), nên trạng từ 'Previously' (Trước đây) là kết nối chính xác." },
+                    40: { options: ["These meetings take place on a regular basis.", "The product is currently being developed.", "We hope to learn more about the position.", "We look forward to his guidance."], correctAnswer: "We look forward to his guidance.", explanation: "Lời phát biểu của CEO đang ca ngợi tân Chủ tịch. Câu D 'Chúng tôi rất mong chờ sự dẫn dắt của ông ấy' khép lại trích dẫn một cách vô cùng chuyên nghiệp." }
+                }
+            }
+        ];
+
+        let currentIndex = 0;
+        let userAnswers = {};
+        let isPassageSubmitted = {};
+
+        function initApp() {
+            part6Data.forEach((_, idx) => isPassageSubmitted[idx] = false);
+            loadPassage(currentIndex);
+        }
+
+        function loadPassage(index) {
+            currentIndex = index;
+            const passage = part6Data[index];
+            document.getElementById('passage-counter').innerText = `${index + 1} / ${part6Data.length}`;
+            document.getElementById('passage-type').innerText = passage.type;
+
+            renderPassageText(passage);
+            updateNavButtons();
+        }
+
+        function renderPassageText(passage) {
+            const submitted = isPassageSubmitted[currentIndex];
+            let processedText = passage.rawText;
+
+            processedText = processedText.replace(/\{(\d+)\}/g, (match, blankId) => {
+                const answer = userAnswers[blankId];
+                const qData = passage.questions[blankId];
+
+                if (submitted) {
+                    const isCorrect = answer === qData.correctAnswer;
+                    if (isCorrect) {
+                        return `<span class="inline-block mx-1 px-3 py-1 font-semibold text-green-800 bg-green-100 border-2 border-green-500 rounded-lg max-w-[90%] truncate align-middle shadow-sm cursor-default">${answer}</span>`;
+                    } else {
+                        return `<span class="inline-flex flex-wrap items-center gap-1.5 mx-1 align-middle max-w-[95%]">
+                            <span class="px-3 py-1 font-semibold text-red-800 bg-red-100 border-2 border-red-500 rounded-lg truncate line-through cursor-default shrink">${answer || 'Chưa điền'}</span>
+                            <span class="px-2 py-1 bg-green-100 border-2 border-green-500 text-green-800 font-bold rounded-lg text-sm shadow-sm cursor-default shrink-0">✓ ${qData.correctAnswer}</span>
+                        </span>`;
+                    }
+                }
+
+                const btnText = answer ? answer : `[ Câu ${blankId} ]`;
+                const isAnsweredClass = answer ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-sm' : 'bg-gray-100 border-dashed border-gray-400 text-gray-500 hover:bg-gray-200';
+
+                return `<button onclick="openModal(${blankId})" class="inline-block mx-1 px-3 py-1 font-semibold text-base md:text-lg border-2 rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-blue-400 ${isAnsweredClass} align-baseline max-w-[90%] truncate align-middle">${btnText}</button>`;
+            });
+
+            document.getElementById('passage-content').innerHTML = processedText;
+
+            const feedbackSection = document.getElementById('feedback-section');
+            if (submitted) {
+                renderFeedback(passage);
+                feedbackSection.classList.remove('hidden');
+            } else {
+                feedbackSection.classList.add('hidden');
+            }
+        }
+
+        // ---- XỬ LÝ MODAL CHỌN ĐÁP ÁN ----
+        function openModal(blankId) {
+            if (isPassageSubmitted[currentIndex]) return;
+            document.getElementById('modal-title').innerText = `Chọn đáp án cho câu (${blankId})`;
+            const optionsContainer = document.getElementById('modal-options');
+            optionsContainer.innerHTML = '';
+
+            const labels = ['A', 'B', 'C', 'D'];
+            const currentSelected = userAnswers[blankId];
+            const passage = part6Data[currentIndex];
+
+            passage.questions[blankId].options.forEach((option, index) => {
+                const isSelected = option === currentSelected;
+                const activeClass = isSelected ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200' : 'border-gray-200 hover:bg-gray-50';
+
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left p-4 border-2 rounded-xl transition-all flex items-start gap-3 ${activeClass}`;
+                btn.onclick = () => {
+                    userAnswers[blankId] = option;
+                    closeModal();
+                    renderPassageText(part6Data[currentIndex]);
+                    updateNavButtons();
+                };
+
+                btn.innerHTML = `
+                    <span class="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded bg-gray-200 text-gray-700 font-bold text-sm mt-0.5">${labels[index]}</span>
+                    <span class="font-medium text-gray-800 text-base leading-snug">${option}</span>
+                `;
+                optionsContainer.appendChild(btn);
+            });
+            document.getElementById('option-modal').classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('option-modal').classList.add('hidden'); }
+
+        function checkCurrentPassage() {
+            isPassageSubmitted[currentIndex] = true;
+            renderPassageText(part6Data[currentIndex]);
+            updateNavButtons();
+            setTimeout(() => {
+                document.getElementById('feedback-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+
+        function renderFeedback(passage) {
+            document.getElementById('full-translation').innerText = passage.fullTranslation;
+            const explContainer = document.getElementById('explanations-container');
+            explContainer.innerHTML = '';
+
+            Object.keys(passage.questions).forEach(blankId => {
+                const qData = passage.questions[blankId];
+                const userAnswer = userAnswers[blankId];
+                const isCorrect = userAnswer === qData.correctAnswer;
+
+                const explBox = document.createElement('div');
+                explBox.className = `p-5 rounded-xl border-l-4 ${isCorrect ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'}`;
+                explBox.innerHTML = `
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="font-bold text-lg ${isCorrect ? 'text-green-700' : 'text-red-700'}">Chỗ trống (${blankId}):</span>
+                        <span class="${isCorrect ? 'text-green-600' : 'text-red-600'} font-medium">${isCorrect ? 'Chính xác!' : 'Chưa chính xác'}</span>
+                    </div>
+                    <p class="text-gray-800 mb-2"><strong>Đáp án đúng:</strong> <span class="text-green-700 font-semibold">${qData.correctAnswer}</span></p>
+                    <p class="text-gray-600 italic">" ${qData.explanation} "</p>
+                `;
+                explContainer.appendChild(explBox);
+            });
+        }
+
+        function changePassage(step) {
+            const newIndex = currentIndex + step;
+            if (newIndex >= 0 && newIndex < part6Data.length) {
+                loadPassage(newIndex);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function updateNavButtons() {
+            document.getElementById('btn-prev').disabled = currentIndex === 0;
+            document.getElementById('btn-next').disabled = currentIndex === part6Data.length - 1;
+
+            const checkBtn = document.getElementById('btn-check');
+            const passage = part6Data[currentIndex];
+            const questionsIds = Object.keys(passage.questions);
+            const answeredCount = questionsIds.filter(id => userAnswers[id]).length;
+            const totalQuestions = questionsIds.length;
+
+            if (isPassageSubmitted[currentIndex]) {
+                checkBtn.disabled = true;
+                checkBtn.innerText = "Đã nộp bài";
+                checkBtn.className = "flex-1 py-3 bg-green-500 text-white font-bold rounded-xl cursor-default shadow-md";
+            } else if (answeredCount === totalQuestions) {
+                checkBtn.disabled = false;
+                checkBtn.innerText = "Nộp bài & Xem giải thích";
+                checkBtn.className = "flex-1 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 shadow-lg cursor-pointer transform hover:-translate-y-0.5 transition-all";
+            } else {
+                checkBtn.disabled = true;
+                checkBtn.innerText = `Đang điền (${answeredCount}/${totalQuestions})`;
+                checkBtn.className = "flex-1 py-3 bg-gray-300 text-gray-500 font-bold rounded-xl transition-all cursor-not-allowed";
+            }
+        }
+
+        // ---- TÍNH NĂNG MỚI: RESET & MAP ----
+
+        function resetCurrentPassage() {
+            if (!confirm("Bạn có chắc chắn muốn xóa đáp án và làm lại đoạn này?")) return;
+
+            // Xóa đáp án của đoạn hiện tại
+            const passage = part6Data[currentIndex];
+            Object.keys(passage.questions).forEach(qId => { userAnswers[qId] = null; });
+
+            // Chuyển state về chưa nộp bài
+            isPassageSubmitted[currentIndex] = false;
+
+            // Render lại
+            loadPassage(currentIndex);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetAllPassages() {
+            if (!confirm("Cảnh báo: Toàn bộ quá trình làm bài sẽ bị xóa. Bạn có chắc muốn làm lại từ đầu?")) return;
+
+            userAnswers = {};
+            part6Data.forEach((_, idx) => isPassageSubmitted[idx] = false);
+
+            closeNavMap();
+            loadPassage(0); // Quay về đoạn 1
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openNavMap() {
+            const grid = document.getElementById('nav-map-grid');
+            grid.innerHTML = '';
+
+            part6Data.forEach((passage, idx) => {
+                const isCurrent = idx === currentIndex;
+                const isSub = isPassageSubmitted[idx];
+
+                // Trạng thái màu sắc của nút trong grid
+                let btnClass = "border-2 font-bold rounded-xl h-12 flex items-center justify-center transition-all ";
+                if (isCurrent) {
+                    btnClass += "border-blue-600 bg-blue-600 text-white shadow-md ring-2 ring-blue-200 ring-offset-1";
+                } else if (isSub) {
+                    btnClass += "border-green-500 bg-green-50 text-green-700 hover:bg-green-100";
+                } else {
+                    btnClass += "border-gray-200 bg-white text-gray-600 hover:border-gray-400";
+                }
+
+                const btn = document.createElement('button');
+                btn.className = btnClass;
+                btn.innerText = idx + 1;
+                btn.onclick = () => {
+                    closeNavMap();
+                    loadPassage(idx);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                };
+                grid.appendChild(btn);
+            });
+
+            document.getElementById('nav-map-modal').classList.remove('hidden');
+        }
+
+        function closeNavMap() { document.getElementById('nav-map-modal').classList.add('hidden'); }
+
+        // Khởi động
+        window.onload = initApp;
+    </script>
+</body>
+
+</html>
